@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Juego del Ahorcado - Diviértete Adivinando Palabras</title>
+    <meta name="description" content="Juega al clásico juego del ahorcado con palabras en español. Desafía tu vocabulario y diviértete adivinando palabras letra por letra.">
+    <meta name="keywords" content="ahorcado, juego, palabras, español, vocabulario, entretenimiento">
+    <meta name="author" content="Juego del Ahorcado">
+    
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="">
+    <meta property="og:title" content="Juego del Ahorcado - Diviértete Adivinando Palabras">
+    <meta property="og:description" content="Juega al clásico juego del ahorcado con palabras en español. Desafía tu vocabulario y diviértete adivinando palabras letra por letra.">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome para iconos -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+        }
+        
+        .hangman-drawing {
+            transition: all 0.3s ease;
+        }
+        
+        .letter-box {
+            transition: all 0.3s ease;
+            transform-origin: center;
+        }
+        
+        .letter-box:hover {
+            transform: scale(1.1);
+        }
+        
+        .letter-box.correct {
+            animation: correctLetter 0.6s ease;
+        }
+        
+        .letter-box.incorrect {
+            animation: incorrectLetter 0.6s ease;
+        }
+        
+        @keyframes correctLetter {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); background-color: #10b981; }
+            100% { transform: scale(1); }
+        }
+        
+        @keyframes incorrectLetter {
+            0% { transform: scale(1); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+            100% { transform: scale(1); }
+        }
+        
+        .keyboard-key {
+            transition: all 0.2s ease;
+        }
+        
+        .keyboard-key:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        
+        .keyboard-key:active {
+            transform: translateY(0);
+        }
+        
+        .keyboard-key.used {
+            opacity: 0.5;
+            transform: scale(0.95);
+        }
+        
+        .game-container {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        
+        .card {
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.95);
+        }
+        
+        .floating {
+            animation: floating 3s ease-in-out infinite;
+        }
+        
+        @keyframes floating {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .pulse-slow {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        
+        .bounce-in {
+            animation: bounceIn 0.6s ease;
+        }
+        
+        @keyframes bounceIn {
+            0% { transform: scale(0.3); opacity: 0; }
+            50% { transform: scale(1.05); }
+            70% { transform: scale(0.9); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        
+        .slide-in {
+            animation: slideIn 0.5s ease;
+        }
+        
+        @keyframes slideIn {
+            0% { transform: translateX(-100%); opacity: 0; }
+            100% { transform: translateX(0); opacity: 1; }
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease;
+        }
+        
+        @keyframes fadeIn {
+            0% { opacity: 0; }
+            100% { opacity: 1; }
+        }
+        
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #f59e0b;
+            animation: confetti-fall 3s linear infinite;
+        }
+        
+        @keyframes confetti-fall {
+            0% {
+                transform: translateY(-100vh) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(100vh) rotate(720deg);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body class="game-container">
+    <!-- Header -->
+    <header class="text-center py-6 fade-in">
+        <h1 class="text-4xl md:text-6xl font-bold text-white mb-2 floating">
+            <i class="fas fa-gamepad mr-3"></i>
+            Ahorcado
+        </h1>
+        <p class="text-xl text-white/90">¡Adivina la palabra antes de que se complete el dibujo!</p>
+    </header>
+
+    <!-- Main Game Container -->
+    <div class="container mx-auto px-4 pb-10 max-w-6xl">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            
+            <!-- Left Side - Hangman Drawing -->
+            <div class="card rounded-2xl p-8 shadow-2xl bounce-in">
+                <h2 class="text-2xl font-semibold text-gray-800 mb-6 text-center">
+                    <i class="fas fa-palette mr-2"></i>
+                    Dibujo del Ahorcado
+                </h2>
+                
+                <div class="flex justify-center items-center h-80">
+                    <svg width="300" height="300" class="hangman-drawing" viewBox="0 0 300 300">
+                        <!-- Gallows (hidden by default) -->
+                        <line x1="50" y1="280" x2="150" y2="280" stroke="#8b5cf6" stroke-width="4" opacity="0" id="base"/>
+                        <line x1="150" y1="280" x2="150" y2="50" stroke="#8b5cf6" stroke-width="4" opacity="0" id="pole"/>
+                        <line x1="150" y1="50" x2="200" y2="50" stroke="#8b5cf6" stroke-width="4" opacity="0" id="top-beam"/>
+                        <line x1="200" y1="50" x2="200" y2="80" stroke="#8b5cf6" stroke-width="4" opacity="0" id="rope"/>
+                        
+                        <!-- Hangman parts (hidden by default) -->
+                        <circle cx="200" cy="100" r="20" stroke="#ef4444" stroke-width="3" fill="none" opacity="0" id="head"/>
+                        <line x1="200" y1="120" x2="200" y2="200" stroke="#ef4444" stroke-width="3" opacity="0" id="body"/>
+                        <line x1="200" y1="150" x2="170" y2="180" stroke="#ef4444" stroke-width="3" opacity="0" id="left-arm"/>
+                        <line x1="200" y1="150" x2="230" y2="180" stroke="#ef4444" stroke-width="3" opacity="0" id="right-arm"/>
+                        <line x1="200" y1="200" x2="170" y2="240" stroke="#ef4444" stroke-width="3" opacity="0" id="left-leg"/>
+                        <line x1="200" y1="200" x2="230" y2="240" stroke="#ef4444" stroke-width="3" opacity="0" id="right-leg"/>
+                        <line x1="200" y1="100" x2="190" y2="90" stroke="#ef4444" stroke-width="2" opacity="0" id="left-eye"/>
+                        <line x1="200" y1="100" x2="210" y2="90" stroke="#ef4444" stroke-width="2" opacity="0" id="right-eye"/>
+                        <line x1="195" y1="110" x2="205" y2="110" stroke="#ef4444" stroke-width="2" opacity="0" id="mouth"/>
+                    </svg>
+                </div>
+                
+                <div class="text-center mt-4">
+                    <div class="inline-flex items-center px-4 py-2 bg-red-100 text-red-800 rounded-full">
+                        <i class="fas fa-heart mr-2"></i>
+                        <span class="mr-1" id="lives-counter">10</span> vidas restantes
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Side - Game Info -->
+            <div class="card rounded-2xl p-8 shadow-2xl slide-in">
+                <h2 class="text-2xl font-semibold text-gray-800 mb-6 text-center">
+                    <i class="fas fa-info-circle mr-2"></i>
+                    Información del Juego
+                </h2>
+                
+                <!-- Word Display -->
+                <div class="mb-8">
+                    <h3 class="text-lg font-medium text-gray-700 mb-4 text-center">Palabra a adivinar:</h3>
+                    <div class="flex justify-center flex-wrap gap-3" id="word-display">
+                        <!-- Letters will be generated here -->
+                    </div>
+                </div>
+                
+                <!-- Category -->
+                <div class="mb-6">
+                    <div class="inline-flex items-center px-4 py-2 bg-blue-100 text-blue-800 rounded-full">
+                        <i class="fas fa-tag mr-2"></i>
+                        <span id="category">Cargando...</span>
+                    </div>
+                </div>
+                
+                <!-- Hint -->
+                <div class="mb-6" id="hint-container" style="display: none;">
+                    <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+                        <h4 class="font-medium text-yellow-800 mb-2">
+                            <i class="fas fa-lightbulb mr-2"></i>
+                            Pista:
+                        </h4>
+                        <p id="hint" class="text-yellow-700">Cargando pista...</p>
+                    </div>
+                </div>
+                
+                <!-- Game Stats -->
+                <div class="grid grid-cols-2 gap-4 mb-6">
+                    <div class="text-center p-4 bg-green-50 rounded-lg">
+                        <div class="text-2xl font-bold text-green-600" id="games-won">0</div>
+                        <div class="text-sm text-green-700">Partidas Ganadas</div>
+                    </div>
+                    <div class="text-center p-4 bg-blue-50 rounded-lg">
+                        <div class="text-2xl font-bold text-blue-600" id="games-played">0</div>
+                        <div class="text-sm text-blue-700">Partidas Jugadas</div>
+                    </div>
+                </div>
+                
+                <!-- New Game Button -->
+                <button id="new-game-btn" class="w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white font-semibold py-3 px-6 rounded-lg hover:from-purple-600 hover:to-pink-600 transition-all duration-300 transform hover:scale-105 shadow-lg">
+                    <i class="fas fa-play mr-2"></i>
+                    Nueva Partida
+                </button>
+            </div>
+        </div>
+
+        <!-- Keyboard -->
+        <div class="mt-8 card rounded-2xl p-8 shadow-2xl fade-in">
+            <h2 class="text-2xl font-semibold text-gray-800 mb-6 text-center">
+                <i class="fas fa-keyboard mr-2"></i>
+                Teclado Virtual
+            </h2>
+            
+            <div class="flex justify-center">
+                <div class="grid grid-cols-7 md:grid-cols-9 gap-2 max-w-2xl" id="keyboard">
+                    <!-- Keyboard keys will be generated here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Messages -->
+        <div id="game-message" class="fixed top-4 left-1/2 transform -translate-x-1/2 z-50 hidden">
+            <div class="bg-white rounded-lg shadow-lg p-4 border-l-4 border-green-500">
+                <div class="flex items-center">
+                    <i class="fas fa-check-circle text-green-500 mr-3"></i>
+                    <span id="message-text"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confetti Container -->
+    <div id="confetti-container" class="fixed inset-0 pointer-events-none z-50"></div>
+
+    <script>
+        class HangmanGame {
+            constructor() {
+                this.words = [
+                    {
+                        word: "COMPUTADORA",
+                        category: "Tecnología",
+                        hint: "Dispositivo electrónico que procesa información"
+                    },
+                    {
+                        word: "ELEFANTE",
+                        category: "Animales",
+                        hint: "El mamífero terrestre más grande del mundo"
+                    },
+                    {
+                        word: "CHOCOLATE",
+                        category: "Comida",
+                        hint: "Dulce hecho de cacao que todos aman"
+                    },
+                    {
+                        word: "MONTANA",
+                        category: "Naturaleza",
+                        hint: "Elevación natural del terreno muy alta"
+                    },
+                    {
+                        word: "MUSICA",
+                        category: "Arte",
+                        hint: "Arte que combina sonidos y melodías"
+                    },
+                    {
+                        word: "FUTBOL",
+                        category: "Deportes",
+                        hint: "Deporte que se juega con los pies y una pelota"
+                    },
+                    {
+                        word: "LIBRERIA",
+                        category: "Lugares",
+                        hint: "Lugar donde se venden libros"
+                    },
+                    {
+                        word: "AVENTURA",
+                        category: "Acción",
+                        hint: "Experiencia emocionante y arriesgada"
+                    },
+                    {
+                        word: "MARIPOSA",
+                        category: "Insectos",
+                        hint: "Insecto volador con alas coloridas"
+                    },
+                    {
+                        word: "OCEANO",
+                        category: "Naturaleza",
+                        hint: "Gran masa de agua salada"
+                    }
+                ];
+                
+                this.currentWord = null;
+                this.guessedLetters = new Set();
+                this.wrongGuesses = 0;
+                this.maxWrongGuesses = 10;
+                this.gameWon = false;
+                this.gameOver = false;
+                
+                this.stats = {
+                    gamesPlayed: parseInt(localStorage.getItem('hangmanGamesPlayed')) || 0,
+                    gamesWon: parseInt(localStorage.getItem('hangmanGamesWon')) || 0
+                };
+                
+                this.init();
+            }
+            
+            init() {
+                this.updateStats();
+                this.generateKeyboard();
+                this.newGame();
+                this.bindEvents();
+            }
+            
+            bindEvents() {
+                document.getElementById('new-game-btn').addEventListener('click', () => this.newGame());
+                
+                // Keyboard support
+                document.addEventListener('keydown', (e) => {
+                    if (this.gameOver) return;
+                    
+                    const key = e.key.toUpperCase();
+                    if (key >= 'A' && key <= 'Z') {
+                        this.guessLetter(key);
+                    }
+                });
+            }
+            
+            newGame() {
+                this.currentWord = this.words[Math.floor(Math.random() * this.words.length)];
+                this.guessedLetters.clear();
+                this.wrongGuesses = 0;
+                this.gameWon = false;
+                this.gameOver = false;
+                
+                // Resetear todas las partes del ahorcado
+                const allParts = ['base', 'pole', 'top-beam', 'rope', 'head', 'body', 'left-arm', 'right-arm', 'left-leg', 'right-leg', 'left-eye', 'right-eye', 'mouth'];
+                allParts.forEach(partId => {
+                    const part = document.getElementById(partId);
+                    if (part) {
+                        part.style.opacity = '0';
+                    }
+                });
+                
+                this.updateWordDisplay();
+                this.updateHangman();
+                this.updateKeyboard();
+                this.updateCategory();
+                this.updateHint();
+                this.updateLives();
+                this.hideMessage();
+                
+                // Ocultar pista al inicio del juego
+                document.getElementById('hint-container').style.display = 'none';
+            }
+            
+            generateKeyboard() {
+                const keyboard = document.getElementById('keyboard');
+                const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+                
+                keyboard.innerHTML = '';
+                
+                for (let letter of letters) {
+                    const key = document.createElement('button');
+                    key.textContent = letter;
+                    key.className = 'keyboard-key bg-white border-2 border-gray-300 rounded-lg p-3 font-semibold text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-purple-500';
+                    key.addEventListener('click', () => this.guessLetter(letter));
+                    keyboard.appendChild(key);
+                }
+            }
+            
+            guessLetter(letter) {
+                if (this.gameOver || this.guessedLetters.has(letter)) return;
+                
+                this.guessedLetters.add(letter);
+                
+                if (this.currentWord.word.includes(letter)) {
+                    this.showMessage(`¡Correcto! La letra "${letter}" está en la palabra.`, 'success');
+                    this.updateWordDisplay();
+                    this.checkWin();
+                } else {
+                    this.wrongGuesses++;
+                    this.showMessage(`Incorrecto. La letra "${letter}" no está en la palabra.`, 'error');
+                    this.updateHangman();
+                    this.updateLives();
+                    this.checkLose();
+                }
+                
+                this.updateKeyboard();
+            }
+            
+            updateWordDisplay() {
+                const wordDisplay = document.getElementById('word-display');
+                wordDisplay.innerHTML = '';
+                
+                for (let i = 0; i < this.currentWord.word.length; i++) {
+                    const letter = this.currentWord.word[i];
+                    const letterBox = document.createElement('div');
+                    letterBox.className = 'letter-box w-12 h-12 border-2 border-gray-400 rounded-lg flex items-center justify-center font-bold text-xl bg-white';
+                    
+                    if (this.guessedLetters.has(letter)) {
+                        letterBox.textContent = letter;
+                        letterBox.classList.add('correct', 'border-green-500', 'bg-green-50');
+                    } else {
+                        letterBox.textContent = '_';
+                    }
+                    
+                    wordDisplay.appendChild(letterBox);
+                }
+            }
+            
+            updateHangman() {
+                // Definir el orden de aparición de las partes del ahorcado
+                const parts = [
+                    'base',        // Error 1: Base de la horca
+                    'pole',        // Error 2: Poste vertical
+                    'top-beam',    // Error 3: Viga superior
+                    'rope',        // Error 4: Cuerda
+                    'head',        // Error 5: Cabeza
+                    'body',        // Error 6: Cuerpo
+                    'left-arm',    // Error 7: Brazo izquierdo
+                    'right-arm',   // Error 8: Brazo derecho
+                    'left-leg',    // Error 9: Pierna izquierda
+                    'right-leg'    // Error 10: Pierna derecha (última parte)
+                ];
+                
+                // Mostrar las partes según los errores cometidos
+                for (let i = 0; i < this.wrongGuesses && i < parts.length; i++) {
+                    const part = document.getElementById(parts[i]);
+                    if (part) {
+                        part.style.opacity = '1';
+                        part.style.animation = 'bounceIn 0.6s ease';
+                    }
+                }
+            }
+            
+            updateKeyboard() {
+                const keys = document.querySelectorAll('.keyboard-key');
+                keys.forEach(key => {
+                    const letter = key.textContent;
+                    if (this.guessedLetters.has(letter)) {
+                        key.classList.add('used');
+                        if (this.currentWord.word.includes(letter)) {
+                            key.classList.add('bg-green-100', 'border-green-500', 'text-green-700');
+                        } else {
+                            key.classList.add('bg-red-100', 'border-red-500', 'text-red-700');
+                        }
+                    }
+                });
+            }
+            
+            updateCategory() {
+                document.getElementById('category').textContent = this.currentWord.category;
+            }
+            
+            updateHint() {
+                document.getElementById('hint').textContent = this.currentWord.hint;
+            }
+            
+            updateLives() {
+                const lives = this.maxWrongGuesses - this.wrongGuesses;
+                document.getElementById('lives-counter').textContent = lives;
+                
+                // Mostrar pista solo cuando queden 2 vidas o menos
+                const hintContainer = document.getElementById('hint-container');
+                if (lives <= 2) {
+                    hintContainer.style.display = 'block';
+                    hintContainer.classList.add('fade-in');
+                } else {
+                    hintContainer.style.display = 'none';
+                }
+            }
+            
+            updateStats() {
+                document.getElementById('games-won').textContent = this.stats.gamesWon;
+                document.getElementById('games-played').textContent = this.stats.gamesPlayed;
+            }
+            
+            checkWin() {
+                const allLettersGuessed = this.currentWord.word.split('').every(letter => 
+                    this.guessedLetters.has(letter)
+                );
+                
+                if (allLettersGuessed) {
+                    this.gameWon = true;
+                    this.gameOver = true;
+                    this.stats.gamesWon++;
+                    this.stats.gamesPlayed++;
+                    this.saveStats();
+                    this.showMessage('¡Felicidades! Has ganado el juego.', 'success');
+                    this.createConfetti();
+                    this.updateStats();
+                }
+            }
+            
+            checkLose() {
+                if (this.wrongGuesses >= this.maxWrongGuesses) {
+                    this.gameOver = true;
+                    this.stats.gamesPlayed++;
+                    this.saveStats();
+                    this.showMessage(`¡Oh no! Has perdido. La palabra era: ${this.currentWord.word}`, 'error');
+                    this.updateStats();
+                }
+            }
+            
+            showMessage(text, type) {
+                const message = document.getElementById('game-message');
+                const messageText = document.getElementById('message-text');
+                
+                messageText.textContent = text;
+                message.className = `fixed top-4 left-1/2 transform -translate-x-1/2 z-50 fade-in`;
+                
+                const messageDiv = message.querySelector('div');
+                const icon = message.querySelector('i');
+                
+                if (type === 'success') {
+                    messageDiv.className = 'bg-white rounded-lg shadow-lg p-4 border-l-4 border-green-500';
+                    icon.className = 'fas fa-check-circle text-green-500 mr-3';
+                } else {
+                    messageDiv.className = 'bg-white rounded-lg shadow-lg p-4 border-l-4 border-red-500';
+                    icon.className = 'fas fa-times-circle text-red-500 mr-3';
+                }
+                
+                setTimeout(() => {
+                    this.hideMessage();
+                }, 3000);
+            }
+            
+            hideMessage() {
+                const message = document.getElementById('game-message');
+                message.classList.add('hidden');
+            }
+            
+            createConfetti() {
+                const container = document.getElementById('confetti-container');
+                const colors = ['#f59e0b', '#ef4444', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899'];
+                
+                for (let i = 0; i < 50; i++) {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+                    confetti.style.left = Math.random() * 100 + '%';
+                    confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                    confetti.style.animationDelay = Math.random() * 3 + 's';
+                    confetti.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                    
+                    container.appendChild(confetti);
+                    
+                    setTimeout(() => {
+                        confetti.remove();
+                    }, 5000);
+                }
+            }
+            
+            saveStats() {
+                localStorage.setItem('hangmanGamesPlayed', this.stats.gamesPlayed);
+                localStorage.setItem('hangmanGamesWon', this.stats.gamesWon);
+            }
+        }
+        
+        // Initialize game when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new HangmanGame();
+        });
+    </script>
+</body>
+</html>
